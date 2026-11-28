@@ -20,6 +20,24 @@
 				display: inline-block;
 			}
 
+			.shader-images {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+				gap: 16px;
+			}
+
+			.shader-images figure {
+				margin: 0;
+			}
+
+			.shader-images img {
+				width: 100%;
+			}
+
+			.shader-images.two-columns {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+
 			body {
 				font-family: 'Inter', sans-serif;
 			}
@@ -28,82 +46,331 @@
 	<body>
 		<div class="container">
 		<h1>CS184/284A Fall 2026 Homework 4 Write-Up</h1>
-		<div style="text-align: center;">Names: </div>
+		<div style="text-align: center;">Names: Charlie Si</div>
 
 		<br>
 
-		Link to webpage: (TODO) <a href="https://cs184.eecs.berkeley.edu/fa26">cs184.eecs.berkeley.edu/fa26</a>
+		Link to webpage:  <a href="https://cal-cs184-student.github.io/hw4-gibbs16-writeup/">https://cal-cs184-student.github.io/hw4-gibbs16-writeup/</a>
 
 		<br>
 
-		Link to GitHub repository: (TODO) <a href="https://cs184.eecs.berkeley.edu/fa26">cs184.eecs.berkeley.edu/fa26</a>
-
-		<figure>
-			<img src="assets/clothsim.png" alt="Cloth draped over sphere" style="width:70%"/>
-			<figcaption>You can add images with captions!</figcaption>
-		</figure>
-
-		<!--
-		We've already added one heading per part, to make your write-up as navigable when grading. Please fit your write-up within these sections!
-		-->
+		Link to GitHub repository: <a href="https://github.com/cal-cs184-student/hw4-gibbs16">https://github.com/cal-cs184-student/hw4-gibbs16</a>
 
 		<h2>Overview</h2>
-		Give a high-level overview of what you implemented in this homework. Think about what you've built as a whole. Share your thoughts on what interesting things you've learned from completing the homework.
+		In this homework, I built cloth simulator to mimic physical properties of objects and light. 
+		<br>
+		In Part 1, I constructed a grid of point masses with structural, shearing, and bending springs to mimic the physical properties of a cloth. Then in part 2, I added upon this physical grid-like cloth by adding physics spring properties to it, and Verlet integration to compute new positions for the point masses based on these spirng and external forces. This allows us to simulate the movement of our cloth. I found it very interesting how we from the ground up built a cloth and used basic kinematics to moddle something as complex as a cloth.
+		<br>
+		Then in Part 3, we add collision handling for spheres and planes, by using physical properties such as plane normals and sphere radii to determine whether or not a specific point mass collides with an object.
+		<br>
+		In Part 4, we add self collision handling by essentially splitting up the space into a 3D rectangular grid of boxes to help reduce complexity and computation by only detecting collisions within a box. I found the use of hashing in this part a really interesting application of something we learned in CS to apply to a physics simulation in collision.
+		<br>
+		Then in part 5, we implement Vertex and Fragment shaders, using Blinn-Phong and Diffuse shading that we've used before. also implement mirror and texture mapping. I find it interesting that these are all things we mostly implemented in prior assignments. I then implement bump and displacement mapping. I find it interesting that bump simply manipulates the surface normal to manipulate the lighting and create an illusion of depth, while displacement aims to actually physically adjust the vertices in accordance to the actual height map of a texture. 
 
+		I didn't encounter very many problems/bugs, other than my self collision cloth falling through the floor/plane. I found out this was due to an earlier bug in my code where I didn't include the zero case where if a point mass was exactly at distance 0 from the plane, it should be pushed up above the plane and not just fall through. 
 		<h2>Part 1: Masses and springs</h2>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-
-		<p>Here is an example 2x2 gridlike structure using an HTML table. Each <b>tr</b> is a row and each <b>td</b> is a column in that row. You might find this useful for framing and showing your result images in an organized fashion.</p>
+		<h3>Cloth wireframe picture at different angles</h3>
 		<div style="display: flex; flex-direction: column; align-items: center;">
 			<table style="width: 100%; text-align: center; border-collapse: collapse;">
 			  <tr>
 				<td style="text-align: center;">
-				  <img src="assets/clothsim.png" width="400px"/>
-				  <figcaption>Caption goes here.</figcaption>
+				  <img src="assets/part1/angle1.png" alt="Cloth wireframe at angle 1" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>Entire wireframe</figcaption>
 				</td>
 				<td style="text-align: center;">
-				  <img src="assets/clothsim.png" width="400px"/>
-				  <figcaption>Caption goes here.</figcaption>
+				  <img src="assets/part1/angle2.png" alt="Cloth wireframe at angle 2" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>Close up image</figcaption>
 				</td>
 			  </tr>
+			</table>
+		</div>
+
+		<h3>Different contraints</h3>
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
 			  <tr>
 				<td style="text-align: center;">
-				  <img src="assets/clothsim.png" width="400px"/>
-				  <figcaption>Caption goes here.</figcaption>
+				  <img src="assets/part1/no_shear.png" alt="No shearing constraints" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>No shearing constraints</figcaption>
 				</td>
 				<td style="text-align: center;">
-				  <img src="assets/clothsim.png" width="400px"/>
-				  <figcaption>Caption goes here.</figcaption>
+				  <img src="assets/part1/only_shear.png" alt="Only shearing constraints" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>Only shearing constraints</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part1/all_constraints.png" alt="All constraints" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>All constraints</figcaption>
 				</td>
 			  </tr>
 			</table>
 		</div>
 
 		<h2>Part 2: Simulation via numerical integration</h2>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+		<h3>Spring constant comparison</h3>
+		I notice that with a low spring constant, the cloth sags a lot more, and ripples a lot more when falling. With a high spring constant, the cloth stays more rigid and square at the bottom, and also ripples less and is stiff when falling, like a sheet of paper. 
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
+			  <tr>
+				<td style="text-align: center;">
+				  <img src="assets/part2/low_spring.png" alt="Cloth with a low spring constant" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>Low spring constant</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part2/high_spring.png" alt="Cloth with a high spring constant" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>High spring constant</figcaption>
+				</td>
+			  </tr>
+			</table>
+		</div>
+		<h3>Density comparison</h3>
+		I also notice that with a higher density, the cloth seems to sag under itself a lot more when it falls, creating a bigger distortion when resting. Vs a lower density, it doesnt collapse on itself as much and wrinkles less. 
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
+			  <tr>
+				<td style="text-align: center;">
+				  <img src="assets/part2/low_density.png" alt="Cloth with low density" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>Low density</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part2/high_density.png" alt="Cloth with high density" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>High density</figcaption>
+				</td>
+			  </tr>
+			</table>
+		</div>
+		<h3>Damping comparison</h3>
+		A higher damping seems to make the cloth seem floatier and fall a lot slower, carrying a lot less momentum, vs a lower damping makes the cloth carry a lot more momentum and swing a lot faster, moving a lot more like a pendulum back and forth. 
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
+			  <tr>
+				<td style="text-align: center;">
+				  <img src="assets/part2/low_damp.png" alt="Cloth with low damping" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>Low damping</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part2/high_damp.png" alt="Cloth with high damping" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>High damping</figcaption>
+				</td>
+			  </tr>
+			</table>
+		</div>
 
+		<h3>Cloth in final resting state (default settings)</h3>
+		<figure>
+		  <img src="assets/part2/final.png" alt="Cloth in final resting state" style="width: 100%; max-width: 600px;"/>
+		</figure>
+
+		
 		<h2>Part 3: Handling collisions with other objects</h2>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+		In order to implement collisions for both planes and spheres, we have a general CollisionObject class that both spheres and planes belong to. In the simulate function, I iterate through each point mass and collision object pairing and call the collide function to check to see if they collide.
+		<br>
+		In the sphere collision function, we only detect a collision if the distance is smaller than the radius. If so, we calculate the tangent point by finding a vector of length radius in the direction of the point mass, then we find that correction vector and scale it down by 1 - friction. 
+		<br>
+		We do the same thing for the plane collision, but we check a collision by seeing if the point mass is on opposite sides of the plane. If so, we calculate the ratio of how far between the previous and current position of the point mass is in order to get the tangent point. We then add a surface offset, then add the correction vector scaled by 1-friction to the new position. 
+
+		<h3>Comparison of cloth at resting state at different spring constants</h3>
+		As seen in the images below, when the spring constant is lower, the cloth is a lot less stiff and dropps down a lot more, and wrinkles more, wrapping around the sphere more and conforming to its shape. When the spring constant is higher, the cloth is a lot more stiff, and more unevenly droops around the sphere due to wanting to stay flatter(ish).
+		
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
+			  <tr>
+				<td style="text-align: center;">
+				  <img src="assets/part3/ks500.png" alt="Cloth at rest with a spring constant of 500 N/m" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>ks = 500 N/m</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part3/ks5000.png" alt="Cloth at rest with a spring constant of 5000 N/m" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>ks = 5000 N/m</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part3/ks50000.png" alt="Cloth at rest with a spring constant of 50000 N/m" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>ks = 50000 N/m</figcaption>
+				</td>
+			  </tr>
+			</table>
+		</div>
+
+		<h3>Cloth lying on plane</h3>
+		<figure>
+		  <img src="assets/part3/plane.png" alt="Cloth lying on a plane" style="width: 100%; max-width: 600px;"/>
+		</figure>
 
 		<h2>Part 4: Handling self-collisions</h2>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+		To implement self collisions, at each step, I rebuild a spatial map made of 3D blocks by hashing each point mass, modding its width, height, and thickness and using that remainder to truncate it out to the nearest block. Then I hash the position, where the x, y, and z coordinates go into the formula x + y * 1000 + z * 1000000 to create a unique hash bucket (which should be fine as there aren’t going to be any hash collisions with how big these blocks are). We iterate each point mass, hash them, and add them to the map. Then we iterate through each point mass and call self_collide. We then hash that point mass and compare it against other point masses in the same bucket, not including itself. We check to see if there are points within 2 * thickness, if so, we have a collision and create a collision vector based on what distance would make the vector 2*thickness. We average this correction sum across point masses that collide with the mass add it to the position, also dividing by the simulation steps.
+		<h3>Cloth falling</h3>
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
+			  <tr>
+				<td style="text-align: center;">
+				  <img src="assets/part4/beginning.png" alt="Cloth at the beginning of falling" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>Start</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part4/middle.png" alt="Cloth in the middle of falling" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>Initial self-collision</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part4/end.png" alt="Cloth at the end of falling" style="width: 100%; max-width: 300px;"/>
+				  <figcaption>Final resting state</figcaption>
+				</td>
+			  </tr>
+			</table>
+		</div>
+		<h3>High vs Low Spring Constant</h3>
+		A low ks/spring constant, as seen in the pictures below, looks a lot more loose and unstructured when the cloth hits the ground, which makes sense as the spring constant is not stiff enough to keep the cloth rigid, as opposed to the opposite high ks picture where it appears a lot more paper like/stiffer.
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
+			  <tr>
+				<td style="text-align: center;">
+				  <img src="assets/part4/high_ks.png" alt="Cloth with a high spring constant" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>High spring constant (10000 N/m)</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part4/low_ks.png" alt="Cloth with a low spring constant" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>Low spring constant (10 N/m)</figcaption>
+				</td>
+			  </tr>
+			</table>
+		</div>
+		
+		<h3>High vs Low Density</h3>
+		A high density makes the cloth kind of jumble a lot onto itself, folding onto itself a lot, but is definitely less “unstructured” than a low spring constant. A lower density makes the cloth look a lot more paper-like, again, when hitting the ground, and falls down nicely, but still has a few wrinkles in it as the spring constant is still the same.
+		<div style="display: flex; flex-direction: column; align-items: center;">
+			<table style="width: 100%; text-align: center; border-collapse: collapse;">
+			  <tr>
+				<td style="text-align: center;">
+				  <img src="assets/part4/high_dens.png" alt="Cloth with high density" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>High density (500 g/cm^2)</figcaption>
+				</td>
+				<td style="text-align: center;">
+				  <img src="assets/part4/low_dens.png" alt="Cloth with low density" style="width: 100%; max-width: 400px;"/>
+				  <figcaption>Low density (1 g/cm^2)</figcaption>
+				</td>
+			  </tr>
+			</table>
+		</div>
 
 		<h2>Part 5: Shaders</h2>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+		A shader program is code on a GPU that runs that determines how objects' geometry and light is displayed. The first step we have in this part is a vertex shader, which essentially takes a vertex, calculates its normal and tangent in screenspace, and transforms that to the viewing perspective, also passing along the texture coordinates to the next stage. The next stage is fragment shading, which calculates the color of a pixel based on the properties of light and surface, using lighting models such as diffuse and blinn phong, textures, or anything else. 
+		<br>
+		Blinn-Phong shading works by computing 3 types of light in an environment: ambient, diffuse, and specular. Ambient light is just a small amount of light found in the room/environment, diffuse light is light that hits the surface and scatters evenly in all directions, and specular light is specifically light that bounces on the surface into a specific direction. The equation we use is mentioned in spec and in lecture, and is shown below. 
+		<figure>
+		  <img src="assets/part5/blinn.png" alt="Blinn-Phong shading" style="width: 100%; max-width: 600px;"/>
+		</figure>
 
-		<h2>(Optional) Part 6: Extra Credit - Additional cloth simulation features!</h2>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-		
-		<h2>Additional Notes (please remove)</h2>
-		<ul>
-			<li>You can also add code if you'd like as so: <code>code code code</code></li>
-			<li>If you'd like to add math equations, 
-				<ul>
-					<li>You can write inline equations like so: \( a^2 + b^2 = c^2 \)</li>
-					<li>You can write display equations like so: \[ a^2 + b^2 = c^2 \]</li>
-				</ul>
-			</li>
-		</ul>
+		<h3>Blinn-Phong components</h3>
+		<div class="shader-images">
+			<figure>
+				<img src="assets/part5/ambient.png" alt="Ambient component of Blinn-Phong shading"/>
+				<figcaption>Ambient</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/diffuse.png" alt="Diffuse component of Blinn-Phong shading"/>
+				<figcaption>Diffuse</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/specular.png" alt="Specular component of Blinn-Phong shading"/>
+				<figcaption>Specular</figcaption>
+			</figure>
 		</div>
+		<figure>
+			<img src="assets/part5/full_blinn.png" alt="Full Blinn-Phong shading" style="width: 100%; max-width: 600px;"/>
+			<figcaption>Full Blinn-Phong model</figcaption>
+		</figure>
+
+		<h3>Texture mapping</h3>
+		<div class="shader-images">
+			<figure>
+				<img src="assets/part5/verity1.png" alt="Custom texture mapped onto the cloth and sphere"/>
+				<figcaption>Custom texture on cloth and sphere</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/verity2.png" alt="Custom texture mapped onto the draped cloth"/>
+				<figcaption>Custom texture on draped cloth</figcaption>
+			</figure>
+		</div>
+
+		<h3>Bump and displacement mapping</h3>
+		Below are some example images of the sphere and cloth models using both bump and displacement mapping, both at 16 x 16 and 128 x 128 mesh. 
+		<h4>16 x 16 sphere mesh</h4>
+		<div class="shader-images two-columns">
+			<figure>
+				<img src="assets/part5/bump_16.png" alt="Bump mapping on cloth with a 16 by 16 sphere mesh"/>
+				<figcaption>Bump mapping: cloth</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/bump_16_sphere.png" alt="Bump mapping on a 16 by 16 sphere mesh"/>
+				<figcaption>Bump mapping: sphere</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/displacement_16.png" alt="Displacement mapping on cloth with a 16 by 16 sphere mesh"/>
+				<figcaption>Displacement mapping: cloth</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/displacement_16_sphere.png" alt="Displacement mapping on a 16 by 16 sphere mesh"/>
+				<figcaption>Displacement mapping: sphere</figcaption>
+			</figure>
+		</div>
+
+		<h4>128 x 128 sphere mesh</h4>
+		<div class="shader-images two-columns">
+			<figure>
+				<img src="assets/part5/bump_128.png" alt="Bump mapping on cloth with a 128 by 128 sphere mesh"/>
+				<figcaption>Bump mapping: cloth</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/bump_128_sphere.png" alt="Bump mapping on a 128 by 128 sphere mesh"/>
+				<figcaption>Bump mapping: sphere</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/displacement_128.png" alt="Displacement mapping on cloth with a 128 by 128 sphere mesh"/>
+				<figcaption>Displacement mapping: cloth</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/displacement_128_sphere.png" alt="Displacement mapping on a 128 by 128 sphere mesh"/>
+				<figcaption>Displacement mapping: sphere</figcaption>
+			</figure>
+		</div>
+		I believe that displacement mapping looks a little bit more jagged/wavy, especially when looking at the cloth. This makes sense, as displacement mapping incorporates the physical displacement of the vertex in vertex shading, while bump only changes the color of the pixel by modifying the surface normal, not displacing the vertices themselves. 
+
+		<h4>Bump mapping: zoomed comparison</h4>
+		<div class="shader-images two-columns">
+			<figure>
+				<img src="assets/part5/bump_16_zoom.png" alt="Close-up of bump mapping on a 16 by 16 sphere mesh"/>
+				<figcaption>16 x 16 sphere mesh</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/bump_128_zoom.png" alt="Close-up of bump mapping on a 128 by 128 sphere mesh"/>
+				<figcaption>128 x 128 sphere mesh</figcaption>
+			</figure>
+		</div>
+
+		<h4>Displacement mapping: zoomed comparison</h4>
+		<div class="shader-images two-columns">
+			<figure>
+				<img src="assets/part5/displacement_16_zoom.png" alt="Close-up of displacement mapping on a 16 by 16 sphere mesh"/>
+				<figcaption>16 x 16 sphere mesh</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/displacement_128_zoom.png" alt="Close-up of displacement mapping on a 128 by 128 sphere mesh"/>
+				<figcaption>128 x 128 sphere mesh</figcaption>
+			</figure>
+		</div>
+
+		I would say it's very subtle, but looking at bump and displacement mapping across 16 vs 128 resolution meshes, both look a lot more polygon like in the lower 16x16 resolution than the more spherical 128x128 resolution. 
+		<h3>Mirror shader</h3>
+		<div class="shader-images">
+			<figure>
+				<img src="assets/part5/mirror.png" alt="Mirror shader on cloth"/>
+				<figcaption>Cloth</figcaption>
+			</figure>
+			<figure>
+				<img src="assets/part5/mirror_sphere.png" alt="Mirror shader on a sphere"/>
+				<figcaption>Sphere</figcaption>
+			</figure>
+		</div>
+		
+		<h2>Acknowledgement of AI</h2>
+		I used AI to help me generate code for most parts of this project. I made sure to conceptually understand any code generated, and all explanations/descriptions in the writeup are my own. I used AI to help me format the write(e.g. put this image here and create a 2x3 grid of these specific images).
 	</body>
 </html>
